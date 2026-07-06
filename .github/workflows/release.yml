@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build caliber-skill.zip (web upload bundle)
+        run: |
+          cd skills
+          zip -r ../caliber-skill.zip caliber
+
+      - name: Build caliber.zip (full Claude Code bundle)
+        run: |
+          mkdir -p build/caliber
+          cp README.md build/caliber/
+          cp -r skills build/caliber/skills
+          cp -r commands build/caliber/commands
+          cd build
+          zip -r ../caliber.zip caliber
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" caliber-skill.zip caliber.zip \
+            --title "$GITHUB_REF_NAME" \
+            --notes "See CHANGELOG.md for details."
